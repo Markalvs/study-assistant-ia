@@ -1,41 +1,41 @@
-# Study Assistant
+# Assistente de Estudos
 
-A local Model Context Protocol (MCP) server that turns syllabus documents into a searchable study knowledge base. The server reads documents from `files/ementas`, extracts their text, and uses Genkit with Ollama Cloud to produce summaries and structured details.
+Um servidor local do Model Context Protocol (MCP) que transforma documentos de ementas em uma base de conhecimento pesquisável para estudos. O servidor lê documentos armazenados em `files/ementas`, extrai seu conteúdo textual e utiliza o Genkit com o Ollama Cloud para gerar resumos e informações estruturadas.
 
-## Architecture
+## Arquitetura
 
-This repository is a pnpm monorepo. The `mcp` package contains the Express and MCP server, while `files/ementas` is the only document directory exposed to the tools.
+Este repositório é um monorepositório pnpm. O pacote `mcp` contém o servidor Express e MCP, enquanto `files/ementas` é o único diretório de documentos disponibilizado às ferramentas.
 
-The server binds to `127.0.0.1` and exposes:
+O servidor é executado em `127.0.0.1` e disponibiliza:
 
-- `GET /health`: process health without secrets or provider details.
-- `/mcp`: stateless MCP Streamable HTTP endpoint.
-- `list_ementas`: lists supported files with metadata and cached summaries.
-- `get_ementa`: returns extracted text and structured syllabus details.
+- `GET /health`: verifica a integridade do processo sem expor informações sensíveis ou detalhes do provedor.
+- `/mcp`: endpoint MCP Stateless Streamable HTTP.
+- `list_ementas`: lista os arquivos suportados, incluindo metadados e resumos armazenados em cache.
+- `get_ementa`: retorna o texto extraído e os detalhes estruturados da ementa.
 
-Supported formats are PDF, DOCX, Markdown, and plain text. Symbolic links, paths, and unsupported extensions are rejected.
+Os formatos suportados são PDF, DOCX, Markdown e texto simples. Links simbólicos, caminhos inválidos e extensões não suportadas são rejeitados.
 
-## Requirements
+## Requisitos
 
-- Node.js 20 or newer.
-- pnpm 10 (Corepack can provide the pinned version).
-- An Ollama Cloud API key.
+- Node.js 20 ou superior.
+- pnpm 10 (o Corepack pode fornecer a versão especificada).
+- Uma chave de API do Ollama Cloud.
 
-## Setup
+## Configuração
 
-Install dependencies from the repository root:
+Instale as dependências a partir da raiz do repositório:
 
 ```sh
 corepack pnpm install
 ```
 
-Copy `mcp/.env.example` to either `.env` in the repository root or `mcp/.env`, then provide the API key:
+Copie o arquivo `mcp/.env.example` para `.env` na raiz do repositório ou para `mcp/.env` e, em seguida, informe a chave de API:
 
 ```dotenv
-OLLAMA_API_KEY=your-key
+OLLAMA_API_KEY=sua-chave
 ```
 
-The default model is `gpt-oss:120b`. Optional settings are:
+O modelo padrão é `gpt-oss:120b`. As configurações opcionais são:
 
 ```dotenv
 OLLAMA_MODEL=gpt-oss:120b
@@ -44,52 +44,58 @@ OLLAMA_TIMEOUT_MS=60000
 MCP_PORT=3000
 ```
 
-Environment files are ignored by Git. Never commit an API key.
+Os arquivos de ambiente são ignorados pelo Git. Nunca faça commit de uma chave de API.
 
-The application resolves both locations explicitly, regardless of the directory from which pnpm starts the package. Existing system environment variables take precedence; when both files define the same variable, `mcp/.env` takes precedence over the root `.env`.
+A aplicação resolve explicitamente os dois locais, independentemente do diretório a partir do qual o pnpm inicia o pacote. As variáveis de ambiente do sistema têm prioridade. Quando os dois arquivos definem a mesma variável, `mcp/.env` tem prioridade sobre o `.env` da raiz.
 
-Place syllabus files directly inside `files/ementas`, then start the development server:
+Coloque os arquivos de ementas diretamente em `files/ementas` e inicie o servidor de desenvolvimento:
 
 ```sh
 corepack pnpm dev
 ```
 
-The MCP endpoint will be available at `http://127.0.0.1:3000/mcp`.
+O endpoint MCP estará disponível em:
 
-## Connect Codex
+`http://127.0.0.1:3000/mcp`
 
-With the server running, register its URL in the local Codex client:
+## Conectar ao Codex
+
+Com o servidor em execução, registre sua URL no cliente Codex local:
 
 ```sh
 codex mcp add studyAssistant --url http://127.0.0.1:3000/mcp
 ```
 
-Equivalent Codex configuration:
+Configuração equivalente do Codex:
 
 ```toml
 [mcp_servers.studyAssistant]
 url = "http://127.0.0.1:3000/mcp"
 ```
 
-This localhost endpoint is intended for a local Codex client. It is not exposed to remote ChatGPT clients.
+Este endpoint localhost foi desenvolvido para um cliente Codex local. Ele não é disponibilizado para clientes remotos do ChatGPT.
 
-## Commands
+## Comandos
 
-Run these commands from the repository root:
+Execute os comandos a seguir na raiz do repositório:
 
 ```sh
-corepack pnpm dev       # Watch and run the TypeScript server
-corepack pnpm build     # Build the production JavaScript
-corepack pnpm start     # Run the compiled server
-corepack pnpm typecheck # Check strict TypeScript types
-corepack pnpm lint      # Run ESLint
-corepack pnpm test      # Run the Vitest suite
+corepack pnpm dev       # Observa alterações e executa o servidor TypeScript
+corepack pnpm build     # Compila o JavaScript para produção
+corepack pnpm start     # Executa o servidor compilado
+corepack pnpm typecheck # Verifica os tipos estritos do TypeScript
+corepack pnpm lint      # Executa o ESLint
+corepack pnpm test      # Executa a suíte de testes Vitest
 ```
 
-`dev` and `build` never run the test suite. Production compilation also excludes `src/__tests__`, so test fixtures and mocks cannot be loaded by the server or emitted into `dist`.
+Os comandos `dev` e `build` não executam a suíte de testes. A compilação de produção também exclui `src/__tests__`, impedindo que arquivos de teste, dados de exemplo e mocks sejam carregados pelo servidor ou incluídos no diretório `dist`.
 
-Generated analysis is stored in `.cache/ementas.json`. Cache entries are invalidated when a document's size or modification time changes. A valid cached result remains usable if Ollama Cloud is temporarily unavailable.
+As análises geradas são armazenadas em `.cache/ementas.json`. As entradas do cache são invalidadas quando o tamanho ou a data de modificação de um documento é alterado. Um resultado válido em cache continua disponível mesmo quando o Ollama Cloud está temporariamente indisponível.
 
-## Security and failure behavior
+## Segurança e tratamento de falhas
 
-The API key is loaded from the environment and sent only in the Ollama authorization header. It is not included in health responses, MCP responses, or application logs. Cloud requests use a timeout and retry transient `429`, `500`, and `502` failures. A failure in one file is isolated in `list_ementas`; `get_ementa` reports an MCP tool error.
+A chave de API é carregada a partir do ambiente e enviada exclusivamente no cabeçalho de autorização do Ollama. Ela não é incluída nas respostas de saúde, nas respostas MCP ou nos registros da aplicação.
+
+As requisições ao serviço em nuvem possuem um tempo limite e tentativas adicionais para falhas transitórias `429`, `500` e `502`.
+
+Uma falha em um arquivo é isolada durante a execução de `list_ementas`. Já `get_ementa` retorna um erro de ferramenta MCP quando ocorre uma falha.
